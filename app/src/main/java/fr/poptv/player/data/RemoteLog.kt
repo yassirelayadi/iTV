@@ -97,6 +97,31 @@ object RemoteLog {
         while (queue.size > 500) queue.poll()
     }
 
+    /**
+     * Rapport de plantage (pile d'appels) : seules les adresses, IP et noms de serveur cités sont retirés,
+     * les noms de classes de l'appli sont gardés pour pouvoir trouver la cause.
+     */
+    fun logCrash(report: String) {
+        if (!enabled || !started) return
+        val text = report
+            .replace(Regex("""\w+://\S+"""), "<adresse>")
+            .replace(Regex("""\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b"""), "<ip>")
+            .replace(Regex("""host "[^"]*""""), "host \"<serveur>\"")
+            .take(6000)
+        queue.add(
+            JsonObject(
+                mapOf(
+                    "device" to JsonPrimitive(device),
+                    "app_version" to JsonPrimitive(version),
+                    "session" to JsonPrimitive("crash"),
+                    "event" to JsonPrimitive("crash"),
+                    "data" to JsonObject(mapOf("report" to JsonPrimitive(text))),
+                ),
+            ),
+        )
+        flushSoon()
+    }
+
     /** Envoie ce qui est en attente (appelé toutes les 10 s, et à la fin d'une lecture). */
     fun flushSoon() {
         scope.launch { flush() }

@@ -59,16 +59,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashReport.install(this)
+        // Plantage ou arrêt forcé au lancement précédent : envoyé au journal de diagnostic (s'il est activé),
+        // jamais affiché à l'écran.
+        CrashReport.read(this)?.let { report ->
+            fr.poptv.player.data.RemoteLog.logCrash(report)
+            CrashReport.clear(this)
+        }
         setContent {
             PopTheme {
-                var crash by remember { mutableStateOf(CrashReport.read(this@MainActivity)) }
-                val report = crash
-                if (report != null) {
-                    CrashScreen(report) {
-                        CrashReport.clear(this@MainActivity)
-                        crash = null
-                    }
-                } else {
+                run {
                     // Écran de démarrage : logo en fondu, puis fondu vers l'accueil (environ 1,5 s).
                     var showSplash by remember { mutableStateOf(true) }
                     LaunchedEffect(Unit) {
