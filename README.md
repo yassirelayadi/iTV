@@ -90,16 +90,6 @@ variables > Actions) les secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_AL
 
 Si la compilation échoue, ouvre l'étape rouge, copie le message d'erreur et envoie-le moi.
 
-## Installer sur la Freebox Pop
-
-1. Sur le Player : installe **Downloader** (by AFTVnews) depuis le Play Store.
-2. Paramètres > Applications > Sécurité et restrictions > **Sources inconnues** : autorise Downloader.
-3. Ouvre Downloader et saisis le lien direct de l'APK :
-   `https://github.com/TON-COMPTE/TON-DEPOT/releases/download/derniere-version/iTV.apk`
-4. Télécharge, puis « Installer ».
-
-Alternative : copie `iTV.apk` sur une clé USB et ouvre-la avec un gestionnaire de fichiers sur le Player.
-
 ## Structure du code
 
 - `data/` : modèles, client Xtream, lecteur M3U, cache, favoris et identifiants (DataStore)
