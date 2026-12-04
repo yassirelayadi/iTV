@@ -1,6 +1,6 @@
 # iTV
 
-Lecteur IPTV pour Android TV / Google TV (testé dans l'esprit de la **Freebox Pop**).
+Lecteur IPTV pour Android TV / Google TV.
 L'application ne contient aucune chaîne : elle lit uniquement les flux de **ton** abonnement
 (identifiants Xtream Codes ou playlist M3U).
 
