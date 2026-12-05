@@ -126,16 +126,39 @@ object TmdbClient {
 object TmdbMatcher {
     private val tagRegex = Regex("""\[[^\]]*\]|\{[^\}]*\}""")
     private val yearRegex = Regex("""\(?\b((?:19|20)\d{2})\b\)?""")
-    private val prefixRegex = Regex("""^\s*[A-Za-z]{2,3}\s*[|:\-]\s+""")
+    // Préfixes des fournisseurs IPTV : « FR -4KL Titre », « |EN| Titre », « [FR] Titre », « 4K-FR Titre »…
+    // Seuls des codes connus (langue, qualité) sont retirés, pour ne pas abîmer un vrai titre (« Ali-Baba »).
+    private const val CODES = "FR|EN|VF|VFF|VFQ|VO|VOST|VOSTFR|AR|ES|DE|UK|US|TR|PT|NL|BE|QC|MULTI|4K[A-Z]*|UHD|FHD|HD|SD|HDR"
+    private val bracketPrefix = Regex("""^\s*[|\[(]\s*(?:$CODES|IT)\s*[|\])]\s*[:\-–]?\s*""", RegexOption.IGNORE_CASE)
+    private val dashPrefix = Regex("""^\s*(?:$CODES)\s*[|:\-–]\s*""", RegexOption.IGNORE_CASE)
+    private val leadCode = Regex("""^\s*(?:$CODES)\s+(?=\S)""", RegexOption.IGNORE_CASE)
     private val marksRegex = Regex("\\p{M}+")
     private val nonAlnumRegex = Regex("[^a-z0-9]+")
-    private val qualityRegex = Regex("""\b(multi|vf|vff|vo|vost|vostfr|truefrench|french|4k|uhd|fhd|hd|sd|hdr|bluray|webrip|web-dl|x264|x265|hevc)\b""")
+    private val qualityRegex = Regex("""\b(multi|vf|vff|vo|vost|vostfr|truefrench|french|4k[a-z]*|uhd|fhd|hd|sd|hdr|bluray|webrip|web-dl|x264|x265|hevc)\b""")
+
+    /** Retire jusqu'à 3 préfixes enchaînés (« FR -4KL ») ; après un premier, un code seul suivi d'un espace part aussi. */
+    private fun stripPrefixes(raw: String): String {
+        var s = raw
+        var stripped = false
+        repeat(3) {
+            var n = bracketPrefix.replaceFirst(s, "")
+            n = dashPrefix.replaceFirst(n, "")
+            if (stripped) n = leadCode.replaceFirst(n, "")
+            if (n == s) return s
+            s = n
+            stripped = true
+        }
+        return s
+    }
+
+    /** Version de [norm] : à augmenter quand la normalisation change (la base recalcule alors ses titres). */
+    const val NORM_VERSION = 2L
 
     fun norm(raw: String): String {
         // Les regex ne passent que si le titre contient de quoi les déclencher (100 000 titres à traiter).
         var s = raw
         if (s.indexOf('[') >= 0 || s.indexOf('{') >= 0) s = s.replace(tagRegex, " ")
-        if (s.indexOf('|') >= 0 || s.indexOf(':') >= 0 || s.indexOf('-') >= 0) s = prefixRegex.replace(s, "")
+        s = stripPrefixes(s)
         if (s.any { it.isDigit() }) s = yearRegex.replace(s, " ")
         s = if (s.all { it.code < 128 }) s.lowercase()
         else Normalizer.normalize(s.lowercase(), Normalizer.Form.NFD).replace(marksRegex, "")

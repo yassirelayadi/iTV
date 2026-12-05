@@ -10,6 +10,13 @@ class TmdbMatcherTest {
         assertEquals("avatar", TmdbMatcher.norm("FR| Avatar (2009) [MULTI] {4K} HD"))
         assertEquals("amelie poulain", TmdbMatcher.norm("Amélie Poulain"))
         assertEquals("le roi lion", TmdbMatcher.norm("Le Roi Lion VOSTFR"))
+        // Préfixes des fournisseurs IPTV, y compris enchaînés.
+        assertEquals("doctor strange", TmdbMatcher.norm("FR -4KL Doctor Strange"))
+        assertEquals("breaking bad", TmdbMatcher.norm("|EN| Breaking Bad"))
+        assertEquals("oppenheimer", TmdbMatcher.norm("4K-FR Oppenheimer"))
+        assertEquals("titanic", TmdbMatcher.norm("FR - HD - Titanic"))
+        // Un vrai titre n'est pas abîmé.
+        assertEquals("ali baba", TmdbMatcher.norm("Ali-Baba"))
     }
 
     private fun item(id: String, name: String, year: String? = null) = VodItem(id = id, name = name, year = year)

@@ -45,6 +45,32 @@ object CatalogDb {
             gens[s] = metaLong(db, "gen_$s").toInt()
             times[s] = metaLong(db, "time_$s")
         }
+        // Normalisation des titres améliorée : on recalcule les titres déjà en base, en arrière-plan.
+        if (metaLong(db, "norm_v") < TmdbMatcher.NORM_VERSION) {
+            Thread({ runCatching { renormalize() } }, "iTV-titres").apply { isDaemon = true; start() }
+        }
+    }
+
+    @Synchronized
+    private fun renormalize() {
+        val db = helper.writableDatabase
+        val rows = ArrayList<Pair<Long, String>>()
+        db.rawQuery("SELECT rowid,name FROM vod", null).use { c ->
+            while (c.moveToNext()) rows.add(c.getLong(0) to c.getString(1))
+        }
+        db.beginTransaction()
+        try {
+            val stmt = db.compileStatement("UPDATE vod SET norm=? WHERE rowid=?")
+            for ((id, name) in rows) {
+                stmt.bindString(1, TmdbMatcher.norm(name))
+                stmt.bindLong(2, id)
+                stmt.executeUpdateDelete()
+            }
+            setMeta(db, "norm_v", TmdbMatcher.NORM_VERSION)
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     private fun idx(section: Section) = if (section == Section.MOVIES) 0 else 1
