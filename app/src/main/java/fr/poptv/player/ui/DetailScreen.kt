@@ -701,7 +701,22 @@ private fun DetailTv(
     val hasEpisodes = detail.isSeries
     // 0 = épisodes, 1 = titres similaires (les films n'ont que les similaires).
     var tab by remember(item.id) { mutableIntStateOf(if (hasEpisodes) 0 else 1) }
-    val showPanel = hasEpisodes || hasSimilar
+    // Film : les titres similaires restent cachés jusqu'au bouton « Titres similaires » (comme Netflix).
+    var similarOpen by remember(item.id) { mutableStateOf(false) }
+    val showPanel = hasEpisodes || (hasSimilar && similarOpen)
+    val similarButton = remember { FocusRequester() }
+    val firstSimilar = remember { FocusRequester() }
+    BackHandler(enabled = !hasEpisodes && similarOpen) {
+        similarOpen = false
+        runCatching { similarButton.requestFocus() }
+    }
+    LaunchedEffect(similarOpen) {
+        if (similarOpen && !hasEpisodes) {
+            kotlinx.coroutines.delay(80)
+            runCatching { firstSimilar.requestFocus() }
+        }
+    }
+    val compactInfo = !hasEpisodes && similarOpen
     // Un requester par onglet : depuis les saisons, les épisodes ou les similaires, Haut remonte à l'onglet actif.
     val tabFocus = remember { List(2) { FocusRequester() } }
     val activeTab = tabFocus[tab]
@@ -714,7 +729,7 @@ private fun DetailTv(
                 .padding(start = 56.dp, end = 24.dp, top = 40.dp),
             horizontalArrangement = Arrangement.spacedBy(30.dp),
         ) {
-            Box(
+            if (!compactInfo) Box(
                 modifier = Modifier
                     .width(190.dp)
                     .aspectRatio(2f / 3f)
@@ -772,7 +787,7 @@ private fun DetailTv(
                         color = TextSecondary,
                         fontSize = TypeSize.Body,
                         lineHeight = LineHeight.Body,
-                        maxLines = 5,
+                        maxLines = if (compactInfo) 3 else 5,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -801,11 +816,24 @@ private fun DetailTv(
                         )
                     }
                     SecondaryButton(listLabel, onClick = onToggleFavorite, icon = listIcon)
+                    if (!hasEpisodes && hasSimilar) {
+                        SecondaryButton(
+                            "Titres similaires",
+                            onClick = { similarOpen = !similarOpen },
+                            icon = AppIcons.Similar,
+                            modifier = Modifier.focusRequester(similarButton),
+                        )
+                    }
                 }
             }
         }
 
-        if (showPanel) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = showPanel,
+            enter = androidx.compose.animation.slideInHorizontally(tween(Dur.Normal, easing = AppleEase)) { it / 3 } +
+                androidx.compose.animation.fadeIn(tween(Dur.Normal)),
+            exit = androidx.compose.animation.fadeOut(tween(Dur.Fast)),
+        ) {
             Column(
                 modifier = Modifier
                     .width(440.dp)
@@ -814,9 +842,16 @@ private fun DetailTv(
                     .padding(start = 36.dp, end = 40.dp, top = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                    if (hasEpisodes) PanelTab("Épisodes", tab == 0, tabFocus[0]) { tab = 0 }
-                    if (hasSimilar) PanelTab("Titres similaires", tab == 1, tabFocus[1]) { tab = 1 }
+                if (hasEpisodes) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                        PanelTab("Épisodes", tab == 0, tabFocus[0]) { tab = 0 }
+                        if (hasSimilar) PanelTab("Titres similaires", tab == 1, tabFocus[1]) { tab = 1 }
+                    }
+                } else {
+                    Column {
+                        Text("Titres similaires", color = TextPrimary, fontSize = TypeSize.Title3, fontWeight = FontWeight.SemiBold)
+                        Text("Retour pour fermer", color = Color(0x99FFFFFF), fontSize = TypeSize.Caption)
+                    }
                 }
                 if (tab == 0 && hasEpisodes) {
                     when {
@@ -825,7 +860,7 @@ private fun DetailTv(
                         else -> EpisodeList(detail, seasonIndex, onSeason, target, resumeFor, watched, onPlayEpisode, activeTab)
                     }
                 } else {
-                    SimilarList(similar, onOpenSimilar, activeTab)
+                    SimilarList(similar, onOpenSimilar, if (hasEpisodes) activeTab else similarButton, firstSimilar)
                 }
             }
         }
@@ -978,7 +1013,12 @@ private fun EpisodeList(
 }
 
 @Composable
-private fun SimilarList(items: List<fr.poptv.player.data.VodItem>, onOpen: (fr.poptv.player.data.VodItem) -> Unit, activeTab: FocusRequester) {
+private fun SimilarList(
+    items: List<fr.poptv.player.data.VodItem>,
+    onOpen: (fr.poptv.player.data.VodItem) -> Unit,
+    activeTab: FocusRequester,
+    firstFocus: FocusRequester? = null,
+) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = 4.dp),
@@ -988,7 +1028,11 @@ private fun SimilarList(items: List<fr.poptv.player.data.VodItem>, onOpen: (fr.p
             FocusItem(
                 onClick = { onOpen(other) },
                 modifier = Modifier.fillMaxWidth().then(
-                    if (position == 0) Modifier.focusProperties { up = activeTab } else Modifier,
+                    if (position == 0) {
+                        Modifier.focusProperties { up = activeTab }.then(firstFocus?.let { Modifier.focusRequester(it) } ?: Modifier)
+                    } else {
+                        Modifier
+                    },
                 ),
                 shape = RoundedCornerShape(Radius.M),
                 focusScale = 1.02f,

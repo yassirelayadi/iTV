@@ -56,6 +56,7 @@ object AppIcons {
     val Warning by lazy { icon("Warning", 'S' to "M12,4.5l8.5,15h-17zM12,10.5v4M12,17.3v0.2") }
     val Close by lazy { icon("Close", 'S' to "M6.5,6.5l11,11M17.5,6.5l-11,11") }
     val Star by lazy { icon("Star", 'F' to "M12,4.5l2.3,4.8 5.2,0.7 -3.8,3.6 0.9,5.2L12,16.3l-4.6,2.5 0.9,-5.2 -3.8,-3.6 5.2,-0.7z") }
+    val Similar by lazy { icon("Similar", 'S' to "M5.5,5h4a1.5,1.5 0 0 1 1.5,1.5v11a1.5,1.5 0 0 1 -1.5,1.5h-4a1.5,1.5 0 0 1 -1.5,-1.5v-11a1.5,1.5 0 0 1 1.5,-1.5zM14.5,5h4a1.5,1.5 0 0 1 1.5,1.5v11a1.5,1.5 0 0 1 -1.5,1.5h-4a1.5,1.5 0 0 1 -1.5,-1.5v-11a1.5,1.5 0 0 1 1.5,-1.5z") }
     val CaretDown by lazy { icon("CaretDown", 'S' to "M7,10l5,5 5,-5") }
 
     // Lecteur
