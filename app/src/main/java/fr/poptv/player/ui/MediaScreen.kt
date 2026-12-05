@@ -251,7 +251,8 @@ fun MediaScreen(
     val hasTop = top.size >= 3
     var heroOpen by remember { mutableStateOf(true) }
     val onFocusInfo: (HeroInfo) -> Unit = { focusedInfo = it; heroOpen = true }
-    val onOtherFocus: (HeroInfo) -> Unit = { heroOpen = false }
+    // Bandeau fixe en haut : il garde le dernier titre du Top 10 survolé quand on descend dans les autres rangées.
+    val onOtherFocus: (HeroInfo) -> Unit = { }
     val heroWeight by androidx.compose.animation.core.animateFloatAsState(
         if (heroOpen && hasTop) 0.47f else 0f,
         tween(Dur.Slow, easing = AppleEase),
