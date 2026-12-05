@@ -123,8 +123,13 @@ object CatalogDb {
     class Writer internal constructor(private val section: Section, private val gen: Int) {
         private val buffer = ArrayList<VodItem>(BATCH)
 
+        /** Titres reçus, et titres ignorés car déjà présents (même identifiant). */
+        val received = java.util.concurrent.atomic.AtomicInteger()
+        val duplicates = java.util.concurrent.atomic.AtomicInteger()
+
         /** Les titres sont groupés puis écrits d'un coup : la transaction reste sur un seul fil. */
         fun add(item: VodItem) {
+            received.incrementAndGet()
             val batch: List<VodItem>? = synchronized(buffer) {
                 buffer.add(item)
                 if (buffer.size >= BATCH) ArrayList(buffer).also { buffer.clear() } else null
@@ -162,7 +167,7 @@ object CatalogDb {
                     item.plot?.let { stmt.bindString(13, it) }
                     stmt.bindLong(14, item.added)
                     item.url?.let { stmt.bindString(15, it) }
-                    stmt.executeInsert()
+                    if (stmt.executeInsert() == -1L) duplicates.incrementAndGet()
                 }
                 stmt.close()
                 db.setTransactionSuccessful()

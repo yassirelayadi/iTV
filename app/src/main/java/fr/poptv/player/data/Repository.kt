@@ -99,6 +99,8 @@ class Repository(private val context: Context) {
             // Certains serveurs coupent la connexion (« connection reset ») sur le gros téléchargement
             // d'un seul bloc : on retente alors catégorie par catégorie, en douceur.
             var failure: Throwable? = null
+            val started = System.currentTimeMillis()
+            XtreamClient.multiCategory.set(0)
             val modes = listOf(0, 2, 1) // 0 = un seul bloc, sinon nombre de requêtes en parallèle par catégorie
             for ((attempt, mode) in modes.withIndex()) {
                 val gen = CatalogDb.beginLoad(section)
@@ -121,11 +123,26 @@ class Repository(private val context: Context) {
                     }
                     writer.close()
                     CatalogDb.commit(section, gen, categories, categories.map { it.id }.filter { it in hidden })
+                    RemoteLog.log(
+                        "catalog", "catalog_loaded",
+                        "section" to section.name, "mode" to mode, "attempt" to attempt,
+                        "categories" to categories.size, "hidden" to hidden.size, "visible" to visible.size,
+                        "received" to writer.received.get(), "duplicates" to writer.duplicates.get(),
+                        "multi_category" to XtreamClient.multiCategory.get(),
+                        "stored" to CatalogDb.meta(section).counts.values.sum(), "ms" to (System.currentTimeMillis() - started),
+                    )
+                    RemoteLog.flushSoon()
                     failure = null
                     break
                 } catch (e: Throwable) {
                     runCatching { writer.close() }
                     CatalogDb.abort(section, gen)
+                    RemoteLog.log(
+                        "catalog", "catalog_error",
+                        "section" to section.name, "mode" to mode, "attempt" to attempt,
+                        "received" to writer.received.get(), "type" to e.javaClass.simpleName, "msg" to e.message,
+                    )
+                    RemoteLog.flushSoon()
                     if (e is kotlinx.coroutines.CancellationException || e !is java.io.IOException || attempt == modes.lastIndex) throw e
                     failure = e
                     kotlinx.coroutines.delay(1_500)

@@ -151,6 +151,14 @@ object XtreamClient {
      * Films d'une seule catégorie (categoryId) ou de tout le catalogue (null). Les catégories de
      * `skip` sont ignorées dès la lecture : elles ne sont jamais gardées en mémoire.
      */
+    /** Diagnostic du dernier chargement : titres rangés dans plusieurs catégories (« category_ids »). */
+    val multiCategory = java.util.concurrent.atomic.AtomicInteger()
+
+    private fun countMulti(o: JsonObject) {
+        val ids = o["category_ids"] as? kotlinx.serialization.json.JsonArray ?: return
+        if (ids.size > 1) multiCategory.incrementAndGet()
+    }
+
     fun fetchMovies(
         creds: Credentials,
         categoryId: String? = null,
@@ -158,6 +166,7 @@ object XtreamClient {
         sink: ((VodItem) -> Unit)? = null,
     ): List<VodItem> =
         streamArray(creds, "get_vod_streams", categoryParams(categoryId), sink) { o ->
+            countMulti(o)
             val category = o.str("category_id") ?: categoryId ?: ""
             if (category in skip) return@streamArray null
             val id = o.str("stream_id") ?: return@streamArray null
@@ -252,6 +261,7 @@ object XtreamClient {
         sink: ((VodItem) -> Unit)? = null,
     ): List<VodItem> =
         streamArray(creds, "get_series", categoryParams(categoryId), sink) { o ->
+            countMulti(o)
             val category = o.str("category_id") ?: categoryId ?: ""
             if (category in skip) return@streamArray null
             val id = o.str("series_id") ?: return@streamArray null
