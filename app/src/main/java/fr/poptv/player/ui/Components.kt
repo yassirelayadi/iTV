@@ -361,19 +361,25 @@ private const val LONG_PRESS_MS = 500L
 /** Vert du « Compte à rebours : Avengers Doomsday ». */
 val DoomGreen = Color(0xFF2BE36B)
 
-/** Halo vert lumineux autour d'une affiche (titres à voir avant Avengers Doomsday). */
-fun Modifier.doomsdayHalo(radius: androidx.compose.ui.unit.Dp = Radius.M): Modifier = this
+/**
+ * Halo vert lumineux autour d'une affiche (titres à voir avant Avengers Doomsday).
+ * Au focus, il remplace le liseré blanc : plus épais et plus lumineux.
+ */
+fun Modifier.doomsdayHalo(radius: androidx.compose.ui.unit.Dp = Radius.M, focused: Boolean = false): Modifier = this
     .drawBehind {
         val r = radius.toPx()
-        for (i in 1..4) {
-            val spread = i * 2.5.dp.toPx()
+        val layers = if (focused) 6 else 4
+        val step = (if (focused) 2.2.dp else 1.8.dp).toPx()
+        val base = if (focused) 0.75f else 0.55f
+        for (i in 1..layers) {
+            val spread = i * step
             drawRoundRect(
-                color = DoomGreen.copy(alpha = 0.22f / i),
+                color = DoomGreen.copy(alpha = base * (1f - (i - 1f) / layers)),
                 topLeft = androidx.compose.ui.geometry.Offset(-spread, -spread),
                 size = androidx.compose.ui.geometry.Size(size.width + spread * 2, size.height + spread * 2),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + spread),
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = step * 1.2f),
             )
         }
     }
-    .border(2.dp, DoomGreen, RoundedCornerShape(radius))
+    .border(if (focused) 3.dp else 2.dp, DoomGreen, RoundedCornerShape(radius))

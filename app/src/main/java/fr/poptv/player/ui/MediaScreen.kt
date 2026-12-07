@@ -551,7 +551,7 @@ private fun TopRow(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ShelfTitle(title)
         LazyRow(
-            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
         ) {
             itemsIndexed(picks, key = { _, p -> p.item.id }) { i, pick ->
@@ -588,7 +588,7 @@ private fun TopRow(
 @Composable
 private fun MediaTabs(categories: List<Category>, selected: String, onSelect: (String) -> Unit) {
     LazyRow(
-        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 14.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = CAT_ALL) {
@@ -628,7 +628,7 @@ private fun ResumeRow(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ShelfTitle("Reprendre")
         LazyRow(
-            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             items(shown, key = { resumeGroup(it) }) { entry ->
@@ -677,7 +677,7 @@ private fun VodShelfRow(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         ShelfTitle(shelf.title)
         LazyRow(
-            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = ScreenPadding, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             items(visible, key = { it.id }) { item ->
@@ -776,10 +776,10 @@ private fun PosterTile(
                 onClick()
             },
             modifier = (if (width != null) Modifier.fillMaxWidth().height(width / aspect) else Modifier.fillMaxWidth().aspectRatio(aspect))
-                .then(if (doom) Modifier.doomsdayHalo() else Modifier)
+                .then(if (doom) Modifier.doomsdayHalo(focused = tileFocused) else Modifier)
                 .focusRequester(tileFocus),
             focusScale = if (wide) 1.02f else 1.08f,
-            focusRing = true,
+            focusRing = !doom,
             onLongClick = onLongClick ?: favKey?.let { k -> { favs.toggle(favs.prefix + k) } },
         ) {
             if (isFav) {
@@ -802,6 +802,17 @@ private fun PosterTile(
                     contentScale = ContentScale.Crop,
                     alignment = if (aspect > 1f || (wide && tileFocused)) androidx.compose.ui.BiasAlignment(0f, -0.55f) else Alignment.Center,
                     modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (doom && tileFocused) {
+                Text(
+                    "AVANT DOOMSDAY",
+                    color = Color.Black,
+                    fontSize = TypeSize.Label,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.sp,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(8.dp)
+                        .background(DoomGreen, RoundedCornerShape(Radius.S)).padding(horizontal = 6.dp, vertical = 3.dp),
                 )
             }
             if (done) {
