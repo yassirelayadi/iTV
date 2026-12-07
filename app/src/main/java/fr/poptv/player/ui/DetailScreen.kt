@@ -1044,7 +1044,12 @@ private fun SimilarList(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Box(modifier = Modifier.width(60.dp).aspectRatio(2f / 3f).clip(RoundedCornerShape(Radius.S))) {
+                    val doom = remember(other.id) { fr.poptv.player.data.Doomsday.rank(other.name, other.year) != null }
+                    Box(
+                        modifier = Modifier.width(60.dp).aspectRatio(2f / 3f)
+                            .then(if (doom) Modifier.doomsdayHalo(Radius.S) else Modifier)
+                            .clip(RoundedCornerShape(Radius.S)),
+                    ) {
                         PosterPlaceholder(other.name, Modifier.fillMaxSize())
                         if (other.poster != null) {
                             AsyncImage(

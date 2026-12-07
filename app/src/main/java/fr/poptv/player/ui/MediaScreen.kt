@@ -76,6 +76,8 @@ private const val SHELF_LIMIT = 30
 private const val SHELF_RECENT = "__recent"
 private const val SHELF_TOP = "__top"
 private const val SHELF_FAV = "__fav"
+private const val SHELF_DOOM = "__doomsday"
+private const val SHELF_DOOM_SERIES = "__doomsday_series"
 private const val SHELF_FORYOU = "__foryou"
 
 /** Ma liste : clés enregistrées (« m:id » / « s:id »), préfixe de la section affichée, et bascule. */
@@ -190,6 +192,13 @@ fun MediaScreen(
     val resume = remember(state.resume, kind) { state.resume.filter { it.kind == kind } }
 
     val categoryNames = remember(catalog) { catalog.categories.associate { it.id to it.name } }
+
+    // Sélection « à voir avant Avengers Doomsday » présente dans le catalogue.
+    val doomsday = androidx.compose.runtime.produceState(emptyList<VodItem>(), catalog, isMovies) {
+        value = if (!isMovies || catalog.size == 0) emptyList() else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { fr.poptv.player.data.Doomsday.inCatalog(Section.MOVIES) }.getOrDefault(emptyList())
+        }
+    }.value
 
     // Accueil : « Ajouts récents » et « Les mieux notés », puis une rangée par catégorie.
     val hidden = if (isMovies) state.hiddenMovies else state.hiddenSeries
@@ -370,6 +379,18 @@ fun MediaScreen(
                             categoryNames = categoryNames,
                             onOpen = onOpen,
                             onFocusInfo = onFocusInfo,
+                        )
+                    }
+                }
+                if (isMovies && doomsday.size >= 3) {
+                    item(key = "doomsday") {
+                        VodShelfRow(
+                            shelf = VodShelf(SHELF_DOOM, "Compte à rebours : Avengers Doomsday · au cinéma le 18 décembre", doomsday),
+                            categoryNames = categoryNames,
+                            onOpen = onOpen,
+                            onSeeAll = {},
+                            onFocusInfo = onOtherFocus,
+                            doneKeys = state.watched,
                         )
                     }
                 }
@@ -648,8 +669,9 @@ private fun VodShelfRow(
     onOpen: (VodItem) -> Unit,
     onSeeAll: () -> Unit,
     onFocusInfo: (HeroInfo) -> Unit,
+    doneKeys: Set<String> = emptySet(),
 ) {
-    val visible = remember(shelf.items) { if (shelf.id == SHELF_FAV) shelf.items else shelf.items.take(SHELF_LIMIT) }
+    val visible = remember(shelf.items) { if (shelf.id == SHELF_FAV || shelf.id == SHELF_DOOM) shelf.items else shelf.items.take(SHELF_LIMIT) }
 
     androidx.compose.runtime.CompositionLocalProvider(LocalRowId provides shelf.id) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -669,9 +691,11 @@ private fun VodShelfRow(
                     width = posterWidth(),
                     wideOnFocus = !LocalCompact.current,
                     subtitle = listOfNotNull(item.year, categoryNames[item.categoryId]).joinToString(" · "),
+                    year = item.year,
+                    done = ("${if (shelf.id == SHELF_DOOM_SERIES) "s" else "m"}:${item.id}") in doneKeys,
                 )
             }
-            if (shelf.items.size > SHELF_LIMIT && shelf.id != SHELF_RECENT && shelf.id != SHELF_TOP && shelf.id != SHELF_FAV && shelf.id != SHELF_FORYOU) {
+            if (shelf.items.size > SHELF_LIMIT && shelf.id != SHELF_DOOM && shelf.id != SHELF_RECENT && shelf.id != SHELF_TOP && shelf.id != SHELF_FAV && shelf.id != SHELF_FORYOU) {
                 item(key = "see-all") {
                     FocusItem(
                         onClick = onSeeAll,
@@ -713,7 +737,11 @@ private fun PosterTile(
     width: androidx.compose.ui.unit.Dp? = null,
     wideOnFocus: Boolean = false,
     subtitle: String? = null,
+    year: String? = null,
+    done: Boolean = false,
 ) {
+    // Titre à voir avant Avengers Doomsday : halo vert (jusqu'à fin janvier 2027).
+    val doom = remember(title, year) { fr.poptv.player.data.Doomsday.rank(title, year) != null }
     val favs = LocalVodFavs.current
     val isFav = favKey != null && (favs.prefix + favKey) in favs.keys
     val memoryKey = LocalRowId.current + "|" + title + "|" + (poster ?: "")
@@ -748,6 +776,7 @@ private fun PosterTile(
                 onClick()
             },
             modifier = (if (width != null) Modifier.fillMaxWidth().height(width / aspect) else Modifier.fillMaxWidth().aspectRatio(aspect))
+                .then(if (doom) Modifier.doomsdayHalo() else Modifier)
                 .focusRequester(tileFocus),
             focusScale = if (wide) 1.02f else 1.08f,
             focusRing = true,
@@ -774,6 +803,16 @@ private fun PosterTile(
                     alignment = if (aspect > 1f || (wide && tileFocused)) androidx.compose.ui.BiasAlignment(0f, -0.55f) else Alignment.Center,
                     modifier = Modifier.fillMaxSize(),
                 )
+            }
+            if (done) {
+                // Déjà vu (compte à rebours Doomsday) : coche verte.
+                Box(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(22.dp)
+                        .background(DoomGreen, androidx.compose.foundation.shape.CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    androidx.compose.material3.Icon(AppIcons.Check, contentDescription = "Déjà vu", tint = Color.Black, modifier = Modifier.size(14.dp))
+                }
             }
             if (overlayAlpha > 0.01f) {
                 Box(

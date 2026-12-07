@@ -1,5 +1,6 @@
 package fr.poptv.player.ui
 
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.composed
 import androidx.compose.animation.animateColorAsState
@@ -356,3 +357,23 @@ private fun Modifier.dpadLongPress(onClick: () -> Unit, onLongClick: () -> Unit)
 }
 
 private const val LONG_PRESS_MS = 500L
+
+/** Vert du « Compte à rebours : Avengers Doomsday ». */
+val DoomGreen = Color(0xFF2BE36B)
+
+/** Halo vert lumineux autour d'une affiche (titres à voir avant Avengers Doomsday). */
+fun Modifier.doomsdayHalo(radius: androidx.compose.ui.unit.Dp = Radius.M): Modifier = this
+    .drawBehind {
+        val r = radius.toPx()
+        for (i in 1..4) {
+            val spread = i * 2.5.dp.toPx()
+            drawRoundRect(
+                color = DoomGreen.copy(alpha = 0.22f / i),
+                topLeft = androidx.compose.ui.geometry.Offset(-spread, -spread),
+                size = androidx.compose.ui.geometry.Size(size.width + spread * 2, size.height + spread * 2),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(r + spread),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.5.dp.toPx()),
+            )
+        }
+    }
+    .border(2.dp, DoomGreen, RoundedCornerShape(radius))
