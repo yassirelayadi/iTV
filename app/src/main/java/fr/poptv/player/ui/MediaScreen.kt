@@ -256,17 +256,23 @@ fun MediaScreen(
 
     // Le fond prend la couleur de l'affiche sélectionnée.
     var focusedInfo by remember { mutableStateOf<HeroInfo?>(null) }
-    // Le bandeau ne sert que le Top 10 : il suit les affiches du Top 10, et se replie quand on descend dans les autres rangées.
+    // Le bandeau ne sert que le Top 10 : il suit ses affiches. Il fait partie de la page : il est tout en haut
+    // et défile avec elle quand on descend (son image de fond s'efface au même rythme).
     val hasTop = top.size >= 3
-    var heroOpen by remember { mutableStateOf(true) }
-    val onFocusInfo: (HeroInfo) -> Unit = { focusedInfo = it; heroOpen = true }
-    // Bandeau fixe en haut : il garde le dernier titre du Top 10 survolé quand on descend dans les autres rangées.
+    val onFocusInfo: (HeroInfo) -> Unit = { focusedInfo = it }
     val onOtherFocus: (HeroInfo) -> Unit = { }
-    val heroWeight by androidx.compose.animation.core.animateFloatAsState(
-        if (heroOpen && hasTop) 0.47f else 0f,
-        tween(Dur.Slow, easing = AppleEase),
-        label = "heroWeight",
-    )
+    val heroHeight = run {
+        val compactUi = LocalCompact.current
+        val scale = if (compactUi) 1f else UiScale.value.floatValue
+        (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / scale * 0.47f).dp
+    }
+    val heroPx = with(androidx.compose.ui.platform.LocalDensity.current) { heroHeight.toPx() }
+    val backdropAlpha by remember(listState, heroPx) {
+        androidx.compose.runtime.derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) 0f
+            else (1f - listState.firstVisibleItemScrollOffset / heroPx).coerceIn(0f, 1f)
+        }
+    }
     val initialInfo = remember(top, categoryNames) {
         top.firstOrNull()?.let { it.item.hero(categoryNames[it.item.categoryId]) }
     }
@@ -292,7 +298,7 @@ fun MediaScreen(
         alwaysHeader = gridMode || catalog.size == 0,
         onSearchRequest = { scope.launch { listState.scrollToItem(0) } },
         backdrop = if (hero != null && hasTop && !gridMode && catalog.size > 0) {
-            { HeroBackdrop(hero, tmdbInfo[hero.item?.id]?.backdrop, alpha = heroWeight / 0.47f) }
+            { HeroBackdrop(hero, tmdbInfo[hero.item?.id]?.backdrop, alpha = backdropAlpha) }
         } else {
             null
         },
@@ -357,20 +363,24 @@ fun MediaScreen(
 
             else -> {
             // Bandeau (suit l'élément sélectionné) en haut, rangées dessous : une rangée visible, la suivante qui dépasse.
-            if (hasTop && heroWeight > 0.01f) HeroText(
-                hero = hero,
-                overview = null,
-                modifier = Modifier.weight(heroWeight).graphicsLayer { alpha = heroWeight / 0.47f },
-                onOpen = onOpen,
-                onResume = onResume,
-                onFocusInfo = onFocusInfo,
-            )
             LazyColumn(
                 state = listState,
-                modifier = Modifier.weight(0.53f).fillMaxWidth(),
+                modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(vertical = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (hasTop && hero != null) {
+                    item(key = "hero") {
+                        HeroText(
+                            hero = hero,
+                            overview = null,
+                            modifier = Modifier.fillMaxWidth().height(heroHeight),
+                            onOpen = onOpen,
+                            onResume = onResume,
+                            onFocusInfo = onFocusInfo,
+                        )
+                    }
+                }
                 if (top.size >= 3) {
                     item(key = "top10") {
                         TopRow(
@@ -378,7 +388,13 @@ fun MediaScreen(
                             picks = top,
                             categoryNames = categoryNames,
                             onOpen = onOpen,
-                            onFocusInfo = onFocusInfo,
+                            // Sur le Top 10, la page remonte pour montrer le bandeau en entier.
+                            onFocusInfo = { info ->
+                                onFocusInfo(info)
+                                if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+                                    scope.launch { listState.animateScrollToItem(0) }
+                                }
+                            },
                         )
                     }
                 }
