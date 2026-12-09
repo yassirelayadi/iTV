@@ -61,6 +61,13 @@ object RemoteLog {
         enabled = value
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(PREF_KEY, value).apply()
         if (!value) queue.clear()
+        // Plantage survenu avant l'activation du journal : envoyé maintenant.
+        if (value) {
+            fr.poptv.player.CrashReport.read(context)?.let { report ->
+                logCrash(report)
+                fr.poptv.player.CrashReport.clear(context)
+            }
+        }
     }
 
     /** Retire toute adresse (elles contiennent l'identifiant et le mot de passe IPTV). */

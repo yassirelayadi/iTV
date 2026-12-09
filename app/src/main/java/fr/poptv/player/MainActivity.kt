@@ -61,9 +61,12 @@ class MainActivity : ComponentActivity() {
         CrashReport.install(this)
         // Plantage ou arrêt forcé au lancement précédent : envoyé au journal de diagnostic (s'il est activé),
         // jamais affiché à l'écran.
-        CrashReport.read(this)?.let { report ->
-            fr.poptv.player.data.RemoteLog.logCrash(report)
-            CrashReport.clear(this)
+        // Journal désactivé : le rapport est gardé et partira dès qu'on active le journal dans les réglages.
+        if (fr.poptv.player.data.RemoteLog.enabled) {
+            CrashReport.read(this)?.let { report ->
+                fr.poptv.player.data.RemoteLog.logCrash(report)
+                CrashReport.clear(this)
+            }
         }
         setContent {
             PopTheme {
