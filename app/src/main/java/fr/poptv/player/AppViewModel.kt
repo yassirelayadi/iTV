@@ -66,8 +66,17 @@ data class VodPlayback(
     val hasNext: Boolean,
     val subtitle: String? = null, // titre de l'épisode, affiché sous le titre dans le lecteur
     val next: String? = null, // libellé de l'épisode suivant (« S1 E4  Titre »), pour la carte de fin
-    val episodeLabels: List<String> = emptyList(), // épisodes de la série (« S1 E4 · Titre »), pour le bouton « Épisodes »
+    val episodes: List<EpisodeChoice> = emptyList(), // épisodes de la série, pour le bouton « Épisodes » du lecteur
     val episodeIndex: Int = -1,
+)
+
+/** Un épisode dans le panneau « Épisodes » du lecteur. */
+data class EpisodeChoice(
+    val season: Int,
+    val number: Int,
+    val title: String,
+    val image: String?,
+    val duration: String?,
 )
 
 /**

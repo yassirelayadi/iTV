@@ -763,7 +763,7 @@ fun VodPlayerScreen(
                             var first = true
                             fun mod(): Modifier = if (first) { first = false; Modifier.focusRequester(controlsFocus) } else Modifier
                             // Séries : liste des épisodes dans le panneau de droite.
-                            if (playback.episodeLabels.size > 1) {
+                            if (playback.episodes.size > 1) {
                                 PlayerChip(AppIcons.Library, "Épisodes", mod()) { open("Épisodes") }
                             }
                             if (audio.size > 1) {
@@ -828,30 +828,27 @@ fun VodPlayerScreen(
                 if (playback.hasNext) {
                     add(PanelSection("Épisode suivant", AppIcons.SkipNext, listOf(TrackOption("Lire maintenant", false) { latestOnNext() })))
                 }
-                if (panelFilter == "Épisodes" && playback.episodeLabels.size > 1) {
-                    add(
-                        PanelSection(
-                            "Épisodes",
-                            AppIcons.Library,
-                            playback.episodeLabels.mapIndexed { i, label ->
-                                TrackOption(label, i == playback.episodeIndex) {
-                                    panelOpen = false
-                                    onEpisode(i)
-                                }
-                            },
-                        ),
-                    )
-                }
                 if (audio.size > 1) add(PanelSection("Audio", AppIcons.Audio, audio))
                 if (subs.isNotEmpty()) add(PanelSection("Sous-titres", AppIcons.Subtitles, subs))
                 if (quality.isNotEmpty()) add(PanelSection("Qualité", AppIcons.Quality, quality))
                 add(PanelSection("Vitesse", AppIcons.Speed, speedOptions(player)))
             }
-            val sections = allSections.filter { panelFilter == null || it.title == panelFilter }.ifEmpty { allSections }
-            PlayerSidePanel(
-                sections = sections,
-                onClose = { panelOpen = false },
-            )
+            if (panelFilter == "Épisodes" && playback.episodes.size > 1) {
+                EpisodesPanel(
+                    episodes = playback.episodes,
+                    current = playback.episodeIndex,
+                    onPick = { i ->
+                        panelOpen = false
+                        onEpisode(i)
+                    },
+                )
+            } else {
+                val sections = allSections.filter { panelFilter == null || it.title == panelFilter }.ifEmpty { allSections }
+                PlayerSidePanel(
+                    sections = sections,
+                    onClose = { panelOpen = false },
+                )
+            }
         }
     }
 }

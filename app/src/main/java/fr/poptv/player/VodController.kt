@@ -180,6 +180,9 @@ class VodController(
         fromStart: Boolean,
         startMs: Long?,
     ) {
+        queueEpisodes = list.map { ep ->
+            EpisodeChoice(ep.season, ep.number, ep.title, ep.image ?: poster, ep.duration)
+        }
         queue = list.map { ep ->
             VodPlayback(
                 key = "e:${ep.id}",
@@ -201,7 +204,7 @@ class VodController(
                     startMs = if (fromStart) 0L else startMs ?: resumePosition(current.key),
                     hasNext = queueIndex < queue.lastIndex,
                     next = nextLabel(),
-                    episodeLabels = episodeLabels(),
+                    episodes = episodeChoices(),
                     episodeIndex = queueIndex,
                 )
             )
@@ -344,7 +347,7 @@ class VodController(
                     vodPlaying = next.copy(
                         hasNext = queueIndex < queue.lastIndex,
                         next = nextLabel(),
-                        episodeLabels = episodeLabels(),
+                        episodes = episodeChoices(),
                         episodeIndex = queueIndex,
                     ),
                 )
@@ -354,10 +357,10 @@ class VodController(
         }
     }
 
-    /** Libellés des épisodes de la file : « S1 E4 · Titre ». */
-    private fun episodeLabels(): List<String> = queue.map { ep ->
-        listOfNotNull(ep.title.substringAfterLast(" · "), ep.subtitle?.takeIf { it.isNotBlank() }).joinToString(" · ")
-    }
+    /** Épisodes de la file, avec leur miniature, pour le panneau « Épisodes » du lecteur. */
+    private var queueEpisodes: List<EpisodeChoice> = emptyList()
+
+    private fun episodeChoices(): List<EpisodeChoice> = queueEpisodes
 
     /** Lance un autre épisode depuis le bouton « Épisodes » du lecteur (reprise là où il avait été laissé). */
     fun playEpisodeAt(index: Int) {
@@ -370,7 +373,7 @@ class VodController(
                     startMs = resumePosition(ep.key),
                     hasNext = queueIndex < queue.lastIndex,
                     next = nextLabel(),
-                    episodeLabels = episodeLabels(),
+                    episodes = episodeChoices(),
                     episodeIndex = queueIndex,
                 ),
             )
