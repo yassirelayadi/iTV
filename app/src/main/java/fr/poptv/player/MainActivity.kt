@@ -144,7 +144,6 @@ private fun App(viewModel: AppViewModel) {
                 onProgress = viewModel::saveProgress,
                 onEnded = viewModel::onVodEnded,
                 onNext = viewModel::onVodEnded,
-                onPrevious = viewModel::playPreviousEpisode,
                 onBack = viewModel::stopVod,
             )
         }
