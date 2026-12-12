@@ -60,6 +60,7 @@ object AppIcons {
     val CaretDown by lazy { icon("CaretDown", 'S' to "M7,10l5,5 5,-5") }
 
     // Lecteur
+    val SkipPrevious by lazy { icon("SkipPrevious", 'F' to "M17.5,6v12l-8.5,-6z", 'S' to "M6.5,6v12") }
     val SkipNext by lazy { icon("SkipNext", 'F' to "M6.5,6v12l8.5,-6z", 'S' to "M17.5,6v12") }
     val Audio by lazy { icon("Audio", 'S' to "M4,9.5h3.5l4.5,-4v13l-4.5,-4h-3.5zM15.5,9a4,4 0 0 1 0,6M18,6.5a7.5,7.5 0 0 1 0,11") }
     val Subtitles by lazy { icon("Subtitles", 'S' to "M5,5.5h14a2,2 0 0 1 2,2v9a2,2 0 0 1 -2,2h-14a2,2 0 0 1 -2,-2v-9a2,2 0 0 1 2,-2zM7,12.5h3M13,12.5h4M7,15.5h7M16.5,15.5h0.5") }

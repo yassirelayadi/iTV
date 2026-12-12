@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -97,6 +98,7 @@ fun VodPlayerScreen(
     onEnded: () -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
+    onPrevious: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val latestOnProgress by rememberUpdatedState(onProgress)
@@ -755,10 +757,17 @@ fun VodPlayerScreen(
                                         }
                                     }
                                     false
-                                },
+                                }
+                                .then(if (playback.kind == "episode") Modifier.fillMaxWidth() else Modifier),
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            val isEpisode = playback.kind == "episode"
+                            // Séries : épisode précédent à gauche, réglages au centre, épisode suivant à droite.
+                            if (isEpisode) {
+                                if (playback.hasPrevious) PlayerChip(AppIcons.SkipPrevious, "Épisode précédent") { onPrevious() }
+                                Spacer(Modifier.weight(1f))
+                            }
                             var first = true
                             fun mod(): Modifier = if (first) { first = false; Modifier.focusRequester(controlsFocus) } else Modifier
                             if (audio.size > 1) {
@@ -770,6 +779,10 @@ fun VodPlayerScreen(
                             PlayerChip(AppIcons.Speed, speedOpts.firstOrNull { it.selected }?.label ?: "1×", mod()) { open("Vitesse") }
                             if (quality.isNotEmpty()) {
                                 PlayerChip(AppIcons.Quality, quality.firstOrNull { it.selected }?.label ?: "Qualité", mod()) { open("Qualité") }
+                            }
+                            if (isEpisode) {
+                                Spacer(Modifier.weight(1f))
+                                if (playback.hasNext) PlayerChip(AppIcons.SkipNext, "Épisode suivant", iconEnd = true) { latestOnNext() }
                             }
                             if (LocalCompact.current) {
                                 Text(
@@ -839,7 +852,7 @@ fun VodPlayerScreen(
 
 /** Bouton arrondi translucide sous la barre de progression (audio, sous-titres, vitesse, qualité). */
 @Composable
-private fun PlayerChip(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun PlayerChip(icon: ImageVector, label: String, modifier: Modifier = Modifier, iconEnd: Boolean = false, onClick: () -> Unit) {
     FocusItem(
         onClick = onClick,
         modifier = modifier,
@@ -854,8 +867,9 @@ private fun PlayerChip(icon: ImageVector, label: String, modifier: Modifier = Mo
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+            if (!iconEnd) androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
             Text(label, color = tint, fontSize = TypeSize.Body, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (iconEnd) androidx.compose.material3.Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
         }
     }
 }

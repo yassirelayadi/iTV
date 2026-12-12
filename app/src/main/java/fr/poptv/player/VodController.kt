@@ -200,6 +200,7 @@ class VodController(
                 vodPlaying = current.copy(
                     startMs = if (fromStart) 0L else startMs ?: resumePosition(current.key),
                     hasNext = queueIndex < queue.lastIndex,
+                    hasPrevious = queueIndex > 0,
                     next = nextLabel(),
                 )
             )
@@ -338,10 +339,27 @@ class VodController(
             queueIndex++
             val next = queue[queueIndex]
             _state.update {
-                it.copy(vodPlaying = next.copy(hasNext = queueIndex < queue.lastIndex, next = nextLabel()))
+                it.copy(vodPlaying = next.copy(hasNext = queueIndex < queue.lastIndex, hasPrevious = queueIndex > 0, next = nextLabel()))
             }
         } else {
             stopVod()
+        }
+    }
+
+    /** Épisode précédent de la file (bouton du lecteur) : il reprend là où il avait été laissé. */
+    fun playPrevious() {
+        if (queueIndex <= 0 || queueIndex > queue.lastIndex) return
+        queueIndex--
+        val prev = queue[queueIndex]
+        _state.update {
+            it.copy(
+                vodPlaying = prev.copy(
+                    startMs = resumePosition(prev.key),
+                    hasNext = queueIndex < queue.lastIndex,
+                    hasPrevious = queueIndex > 0,
+                    next = nextLabel(),
+                ),
+            )
         }
     }
 
