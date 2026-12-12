@@ -97,6 +97,7 @@ fun VodPlayerScreen(
     onEnded: () -> Unit,
     onNext: () -> Unit,
     onBack: () -> Unit,
+    onEpisode: (Int) -> Unit = {},
 ) {
     val context = LocalContext.current
     val latestOnProgress by rememberUpdatedState(onProgress)
@@ -761,6 +762,10 @@ fun VodPlayerScreen(
                         ) {
                             var first = true
                             fun mod(): Modifier = if (first) { first = false; Modifier.focusRequester(controlsFocus) } else Modifier
+                            // Séries : liste des épisodes dans le panneau de droite.
+                            if (playback.episodeLabels.size > 1) {
+                                PlayerChip(AppIcons.Library, "Épisodes", mod()) { open("Épisodes") }
+                            }
                             if (audio.size > 1) {
                                 PlayerChip(AppIcons.Audio, audio.firstOrNull { it.selected }?.label ?: "Audio", mod()) { open("Audio") }
                             }
@@ -822,6 +827,20 @@ fun VodPlayerScreen(
             val allSections = buildList {
                 if (playback.hasNext) {
                     add(PanelSection("Épisode suivant", AppIcons.SkipNext, listOf(TrackOption("Lire maintenant", false) { latestOnNext() })))
+                }
+                if (panelFilter == "Épisodes" && playback.episodeLabels.size > 1) {
+                    add(
+                        PanelSection(
+                            "Épisodes",
+                            AppIcons.Library,
+                            playback.episodeLabels.mapIndexed { i, label ->
+                                TrackOption(label, i == playback.episodeIndex) {
+                                    panelOpen = false
+                                    onEpisode(i)
+                                }
+                            },
+                        ),
+                    )
                 }
                 if (audio.size > 1) add(PanelSection("Audio", AppIcons.Audio, audio))
                 if (subs.isNotEmpty()) add(PanelSection("Sous-titres", AppIcons.Subtitles, subs))

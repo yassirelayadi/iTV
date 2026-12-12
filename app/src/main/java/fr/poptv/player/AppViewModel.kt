@@ -66,6 +66,8 @@ data class VodPlayback(
     val hasNext: Boolean,
     val subtitle: String? = null, // titre de l'épisode, affiché sous le titre dans le lecteur
     val next: String? = null, // libellé de l'épisode suivant (« S1 E4  Titre »), pour la carte de fin
+    val episodeLabels: List<String> = emptyList(), // épisodes de la série (« S1 E4 · Titre »), pour le bouton « Épisodes »
+    val episodeIndex: Int = -1,
 )
 
 /**
@@ -635,6 +637,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         fr.poptv.player.ui.ResumeAction.Restart -> vod.playResume(entry.copy(positionMs = 0))
     }
     fun onVodEnded() = vod.onVodEnded()
+
+    fun playEpisodeAt(index: Int) = vod.playEpisodeAt(index)
     fun stopVod() = vod.stopVod()
     fun saveProgress(playback: VodPlayback, positionMs: Long, durationMs: Long) = vod.saveProgress(playback, positionMs, durationMs)
 

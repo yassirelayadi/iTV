@@ -201,6 +201,8 @@ class VodController(
                     startMs = if (fromStart) 0L else startMs ?: resumePosition(current.key),
                     hasNext = queueIndex < queue.lastIndex,
                     next = nextLabel(),
+                    episodeLabels = episodeLabels(),
+                    episodeIndex = queueIndex,
                 )
             )
         }
@@ -338,10 +340,40 @@ class VodController(
             queueIndex++
             val next = queue[queueIndex]
             _state.update {
-                it.copy(vodPlaying = next.copy(hasNext = queueIndex < queue.lastIndex, next = nextLabel()))
+                it.copy(
+                    vodPlaying = next.copy(
+                        hasNext = queueIndex < queue.lastIndex,
+                        next = nextLabel(),
+                        episodeLabels = episodeLabels(),
+                        episodeIndex = queueIndex,
+                    ),
+                )
             }
         } else {
             stopVod()
+        }
+    }
+
+    /** Libellés des épisodes de la file : « S1 E4 · Titre ». */
+    private fun episodeLabels(): List<String> = queue.map { ep ->
+        listOfNotNull(ep.title.substringAfterLast(" · "), ep.subtitle?.takeIf { it.isNotBlank() }).joinToString(" · ")
+    }
+
+    /** Lance un autre épisode depuis le bouton « Épisodes » du lecteur (reprise là où il avait été laissé). */
+    fun playEpisodeAt(index: Int) {
+        if (index !in queue.indices || index == queueIndex) return
+        queueIndex = index
+        val ep = queue[index]
+        _state.update {
+            it.copy(
+                vodPlaying = ep.copy(
+                    startMs = resumePosition(ep.key),
+                    hasNext = queueIndex < queue.lastIndex,
+                    next = nextLabel(),
+                    episodeLabels = episodeLabels(),
+                    episodeIndex = queueIndex,
+                ),
+            )
         }
     }
 
